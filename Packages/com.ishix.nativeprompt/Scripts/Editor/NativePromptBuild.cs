@@ -21,14 +21,14 @@ namespace NativePrompt.Editor
             "Assets/Samples/NativePrompt/NativePromptSample.unity";
 
         /// <summary>
-        /// Builds an Android APK with API level 24 as the minimum SDK.
+        /// Builds an Android APK with API level 23 as the minimum SDK.
         /// </summary>
         public static void BuildAndroid()
         {
-            if (PlayerSettings.Android.minSdkVersion != AndroidSdkVersions.AndroidApiLevel24)
+            if (PlayerSettings.Android.minSdkVersion != AndroidSdkVersions.AndroidApiLevel23)
             {
                 throw new BuildFailedException(
-                    $"Android minimum SDK must be API 24, but was " +
+                    $"Android minimum SDK must be API 23, but was " +
                     $"{PlayerSettings.Android.minSdkVersion}.");
             }
 

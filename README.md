@@ -1,4 +1,6 @@
 ![Unity](https://img.shields.io/badge/Unity-6000.0%2B-black)
+![iOS 13.0+](https://img.shields.io/badge/iOS-13.0%2B-black)
+![Android API 23+](https://img.shields.io/badge/Android-API%2023%2B-black)
 
 # Native Prompt
 
@@ -29,7 +31,7 @@ small C# API.
 
 - Unity 6000.0 or later
 - iOS 13 or later
-- Android API level 24 or later
+- Android API level 23 or later
 
 The Android prompt UI uses Android SDK dialogs and views. It does not require
 Material Components, Compose, or another external UI library. Store Review uses

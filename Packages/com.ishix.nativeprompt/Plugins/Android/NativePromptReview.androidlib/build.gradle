@@ -9,7 +9,7 @@ android {
     compileSdk getProperty("unity.compileSdkVersion") as int
 
     defaultConfig {
-        minSdk 24
+        minSdk 23
         targetSdk getProperty("unity.targetSdkVersion") as int
     }
 }

@@ -1,5 +1,6 @@
 using NativePrompt.Editor;
 using NUnit.Framework;
+using UnityEditor;
 using UnityEngine;
 using UnityEngine.UIElements;
 
@@ -30,6 +31,18 @@ namespace NativePrompt.Tests
         }
 
         [Test]
+        public void PreviewPanel_ClearsDepthStencilWithoutClearingSceneColor()
+        {
+            const string path = EditorNativePromptPresenter.PreviewAssetsRoot +
+                "/NativePromptPreviewPanelSettings.asset";
+            var settings = AssetDatabase.LoadAssetAtPath<PanelSettings>(path);
+
+            Assert.That(settings, Is.Not.Null);
+            Assert.That(settings.clearDepthStencil, Is.True);
+            Assert.That(settings.clearColor, Is.False);
+        }
+
+        [Test]
         public void Alert_UsesIosCardStructure()
         {
             _presenter.ShowAlert(
@@ -49,6 +62,47 @@ namespace NativePrompt.Tests
 
             _presenter.DismissAlert("alert");
             Assert.That(root.Q<VisualElement>(className: "np-alert-card"), Is.Null);
+        }
+
+        [Test]
+        public void Alert_DisplaysJoinedArabicAndMixedHebrew()
+        {
+            _presenter.ShowAlert(
+                "rtl",
+                new AlertOptions
+                {
+                    Title = "שלום (Unity 1.7)!",
+                    Content = "سلام",
+                    YesButtonText = "Unity: שלום!",
+                    NoButtonText = "Cancel"
+                },
+                (_, _) => { });
+
+            VisualElement root = _presenter.RootForTesting;
+            Assert.That(root.Q<Label>(className: "np-alert-title").text,
+                Is.EqualTo("!(Unity 1.7) \u05dd\u05d5\u05dc\u05e9"));
+            Assert.That(root.Q<Label>(className: "np-alert-content").text,
+                Is.EqualTo("\ufee1\ufefc\ufeb3"));
+            var buttons = root.Query<Button>(className: "np-alert-action").ToList();
+            Assert.That(buttons[0].text, Is.EqualTo("Cancel"));
+            Assert.That(buttons[1].text, Is.EqualTo("Unity: \u05dd\u05d5\u05dc\u05e9!"));
+        }
+
+        [Test]
+        public void ArabicVowelMarks_StayWithTheirJoinedLetters()
+        {
+            Assert.That(EditorPreviewBidirectionalText.ToVisualOrder("سَلَامٌ"),
+                Is.EqualTo("\ufee1\u064c\ufefc\u064e\ufeb3\u064e"));
+        }
+
+        [Test]
+        public void RtlText_WrapsInLogicalReadingOrderAndKeepsExplicitParagraphs()
+        {
+            string rendered = EditorPreviewBidirectionalText.ToVisualOrder(
+                "שלום עולם\r\nUnity", line => line.Length <= 4);
+
+            Assert.That(rendered, Is.EqualTo(
+                "\u05dd\u05d5\u05dc\u05e9\n\u05dd\u05dc\u05d5\u05e2\nUnity"));
         }
 
         [Test]
@@ -136,6 +190,30 @@ namespace NativePrompt.Tests
                 Is.EqualTo(PickingMode.Position));
             Assert.That(root.Q<VisualElement>(className: "np-loading-spinner"), Is.Not.Null);
             Assert.That(root.Q<Label>(className: "np-loading-message").text, Is.EqualTo("Working"));
+        }
+
+        [Test]
+        public void BottomSheetToastAndLoading_UseBidirectionalText()
+        {
+            const string arabic = "سلام";
+            const string visualArabic = "\ufee1\ufefc\ufeb3";
+            _presenter.ShowBottomSheet(
+                "sheet",
+                new BottomSheetOptions
+                {
+                    CancelButtonText = arabic,
+                    Actions = new[] { new BottomSheetAction { Id = "first", Text = arabic } }
+                },
+                (_, _) => { },
+                _ => { });
+            _presenter.ShowToast("toast", new ToastOptions { Message = arabic }, _ => { });
+            _presenter.ShowLoading("loading", new LoadingOptions { Message = arabic }, true);
+
+            VisualElement root = _presenter.RootForTesting;
+            Assert.That(root.Q<Button>(className: "np-sheet-action").text, Is.EqualTo(visualArabic));
+            Assert.That(root.Q<Button>(className: "np-sheet-cancel").text, Is.EqualTo(visualArabic));
+            Assert.That(root.Q<Label>(className: "np-toast-label").text, Is.EqualTo(visualArabic));
+            Assert.That(root.Q<Label>(className: "np-loading-message").text, Is.EqualTo(visualArabic));
         }
 
         [Test]
