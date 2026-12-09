@@ -14,13 +14,12 @@ namespace NativePrompt.Editor
             PreviewAssetsRoot + "/NativePromptPreview.uxml";
         internal const string PreviewUssPath =
             PreviewAssetsRoot + "/NativePromptPreview.uss";
-        internal const string PreviewThemePath =
-            PreviewAssetsRoot + "/NativePromptPreviewTheme.tss";
+        private const string PreviewPanelSettingsPath =
+            PreviewAssetsRoot + "/NativePromptPreviewPanelSettings.asset";
 
         private const string AlertPositionerName = "native-prompt-alert-positioner";
         private const string LoadingBackgroundName = "native-prompt-loading-background";
         private const string LoadingContentName = "native-prompt-loading-content";
-        private const float PreviewSortingOrder = 32760f;
 
         private readonly Dictionary<string, VisualElement> _bottomSheetViews =
             new Dictionary<string, VisualElement>(StringComparer.Ordinal);
@@ -459,7 +458,13 @@ namespace NativePrompt.Editor
         {
             return AssetDatabase.LoadAssetAtPath<VisualTreeAsset>(PreviewUxmlPath) != null &&
                 AssetDatabase.LoadAssetAtPath<StyleSheet>(PreviewUssPath) != null &&
-                AssetDatabase.LoadAssetAtPath<ThemeStyleSheet>(PreviewThemePath) != null;
+                LoadPreviewPanelSettings() != null;
+        }
+
+        private static PanelSettings LoadPreviewPanelSettings()
+        {
+            PanelSettings settings = AssetDatabase.LoadAssetAtPath<PanelSettings>(PreviewPanelSettingsPath);
+            return settings != null && settings.themeStyleSheet != null ? settings : null;
         }
 
         private Button CreateAlertButton(
@@ -686,26 +691,18 @@ namespace NativePrompt.Editor
             VisualTreeAsset visualTree =
                 AssetDatabase.LoadAssetAtPath<VisualTreeAsset>(PreviewUxmlPath);
             StyleSheet styleSheet = AssetDatabase.LoadAssetAtPath<StyleSheet>(PreviewUssPath);
-            ThemeStyleSheet theme =
-                AssetDatabase.LoadAssetAtPath<ThemeStyleSheet>(PreviewThemePath);
-            if (visualTree == null || styleSheet == null || theme == null)
+            PanelSettings panelSettings = LoadPreviewPanelSettings();
+            if (visualTree == null || styleSheet == null || panelSettings == null)
             {
                 throw new InvalidOperationException(
                     $"NativePrompt Editor preview assets could not be loaded from " +
                     $"{PreviewAssetsRoot}.");
             }
 
-            _panelSettings = ScriptableObject.CreateInstance<PanelSettings>();
+            // PanelSettings.OnEnable checks the theme during creation.
+            _panelSettings = UnityEngine.Object.Instantiate(panelSettings);
             _panelSettings.name = "NativePrompt Editor Preview Panel";
             _panelSettings.hideFlags = HideFlags.HideAndDontSave;
-            _panelSettings.themeStyleSheet = theme;
-            _panelSettings.scaleMode = PanelScaleMode.ScaleWithScreenSize;
-            _panelSettings.referenceResolution = new Vector2Int(540, 960);
-            _panelSettings.screenMatchMode = PanelScreenMatchMode.MatchWidthOrHeight;
-            _panelSettings.match = 0.5f;
-            _panelSettings.sortingOrder = PreviewSortingOrder;
-            _panelSettings.clearColor = false;
-            _panelSettings.clearDepthStencil = false;
 
             _host = new GameObject("NativePrompt Editor Preview")
             {
@@ -715,7 +712,7 @@ namespace NativePrompt.Editor
             UIDocument document = _host.AddComponent<UIDocument>();
             document.panelSettings = _panelSettings;
             document.visualTreeAsset = visualTree;
-            document.sortingOrder = PreviewSortingOrder;
+            document.sortingOrder = _panelSettings.sortingOrder;
             _host.SetActive(true);
 
             VisualElement root = document.rootVisualElement;
