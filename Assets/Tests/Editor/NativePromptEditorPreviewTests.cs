@@ -1,5 +1,6 @@
 using NativePrompt.Editor;
 using NUnit.Framework;
+using UnityEditor;
 using UnityEngine;
 using UnityEngine.UIElements;
 
@@ -27,6 +28,18 @@ namespace NativePrompt.Tests
             Assert.That(EditorNativePromptPresenter.PreviewAssetsAreLoadable(), Is.True);
             Assert.That(EditorNativePromptPresenter.PreviewAssetsRoot, Does.Not.Contain("/Resources"));
             Assert.That(EditorNativePromptPresenter.PreviewAssetsRoot, Does.Not.Contain("/StreamingAssets"));
+        }
+
+        [Test]
+        public void PreviewPanel_ClearsDepthStencilWithoutClearingSceneColor()
+        {
+            const string path = EditorNativePromptPresenter.PreviewAssetsRoot +
+                "/NativePromptPreviewPanelSettings.asset";
+            var settings = AssetDatabase.LoadAssetAtPath<PanelSettings>(path);
+
+            Assert.That(settings, Is.Not.Null);
+            Assert.That(settings.clearDepthStencil, Is.True);
+            Assert.That(settings.clearColor, Is.False);
         }
 
         [Test]
